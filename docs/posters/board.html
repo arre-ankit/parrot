@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><link rel="stylesheet" href="poster.css">
+<!-- Parrot board: six panels, one huge picture each. Shoot at 2068x1822. -->
+<style>
+body{display:grid;grid-template:repeat(3,1fr)/1fr 1fr;gap:24px;padding:26px;background:#f6f5f1}
+section{position:relative;overflow:hidden;background:var(--g);color:var(--c,#0d0c1a)}
+svg{position:absolute;inset:0;width:100%;height:100%}
+h2{position:absolute;left:48px;bottom:42px;font-size:92px;line-height:.98;font-weight:inherit;white-space:nowrap}
+.top h2{bottom:auto;top:38px}.name{position:absolute;left:0;right:0;top:44px;text-align:center;font-size:190px;line-height:1}
+</style>
+<body>
+<section style="--g:#2a2ee8;--c:#fff"><svg id="heap" viewBox="0 0 996 574"></svg><div class="name serif">Parrot</div></section>
+<section style="--g:#eceafa"><svg id="key" viewBox="0 0 996 574"></svg></section>
+<section style="--g:#ffe1d3"><svg id="um" viewBox="0 0 996 574"></svg></section>
+<section style="--g:#d3d8ff"><svg id="mb" viewBox="0 0 996 574"></svg><h2 class="serif">Telegram’s <b>TinyASR.</b></h2></section>
+<section style="--g:#fff"><svg id="abc" viewBox="0 0 996 574"></svg><h2 class="serif">Over <b>70 languages.</b></h2></section>
+<section style="--g:#b9dcf8"><svg id="sing" viewBox="0 0 996 574"></svg><h2 class="serif" style="left:auto;right:52px;text-align:right">You talk.<br><b>It types.</b></h2></section>
+<script type="module">
+import { head, bust, bars } from './art.js';
+const INK = '#0d0c1a', BLUE = '#2a2ee8', SKY = '#b9dcf8', OR = '#ff7a45', LAV = '#8f8df2', put = (id, b) => document.getElementById(id).innerHTML = b;
+const cmd = (s, c = INK) => `<path transform="scale(${s})" d="M-4-4V4H4V-4ZM-4-4H-8A4 4 0 1 1-4-8ZM4-4V-8A4 4 0 1 1 8-4ZM4 4H8A4 4 0 1 1 4 8ZM-4 4V8A4 4 0 1 1-8 4Z" stroke="${c}" stroke-width="2.6" fill="none"/>`;
+const mic = c => `<g transform="scale(1.9)"><rect x="-8" y="-24" width="16" height="28" rx="8" fill="${c}"/><path d="M-15-4A15 15 0 0 0 15-4M0 11V22" stroke="${c}" stroke-width="5" stroke-linecap="round" fill="none"/></g>`;
+const voice = c => bars(-43, 0, [28, 66, 94, 46], 14, 24, c), face = `<g transform="translate(-61 -38) scale(1.1)">${head('blue', .9)}</g>`;
+const clamp = x => Math.max(0, Math.min(1, x)), ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const hold = (t, a, b, r = .16) => ease((t - a) / r) * (1 - ease((t - b) / r));   // 0, up to 1 between a and b, back to 0
+const hop = (t, a, d = .5) => { const x = (t - a) / d; return x > 0 && x < 1 ? Math.sin(x * Math.PI) : 0; };
+const big = (t, x, y, s, c) => `<text x="${x}" y="${y}" font-size="${s}" fill="${c}" style="font-family:'Roboto Serif';font-stretch:50%;font-weight:300;letter-spacing:-.035em">${t}</text>`;
+const LETTERS = [['A', 'Ñ', INK, -5], ['अ', 'த', BLUE, 4], ['你', '한', OR, -4], ['Я', 'Ω', LAV, 5], ['あ', 'ก', INK, -4], ['ع', 'ב', BLUE, 4]];
+const pen = document.createElement('canvas').getContext('2d');
+const wide = (t, s) => { pen.font = `600 ${s}px "Instrument Sans"`; pen.letterSpacing = -s * .025 + 'px'; return pen.measureText(t).width; };
+const say = (t, x, y, s, c, o = 1) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="600" fill="${c}" opacity="${o}" font-family="Instrument Sans" letter-spacing="${-s * .025}">${t}</text>`;
+// One beat for every box: the key goes down at A, comes up at B, and everything rests again from C.
+const LOOP = 4.4, A = .5, B = 2.4, C = 3.8;
+const mix = (a, b, k) => a + (b - a) * k, tint = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(mix(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
+const swing = (t, i) => Math.abs(Math.sin((t - A) * 6.6 + i * 1.25));      // the same voice everywhere
+const tile = (x, y, c, art) => `<g transform="translate(${x} ${y})"><rect x="-92" y="-92" width="184" height="184" rx="46" fill="${c}"/>${art}</g>`;
+// The whole board at one moment. At 0 everything rests, so the loop has no seam and the still picture is frame one.
+window.draw = t => {
+  t %= LOOP;
+  const down = hold(t, A, B, .14), sing = hold(t, A + .1, B, .18), talk = swing(t, 0), open = 1 - sing * .8 * (1 - talk), done = ease((t - B) / .35), rest = ease((t - C) / .4);
+  put('heap', tile(282, 412, OR, `<g transform="scale(${1 - .14 * down})">${cmd(4.2)}</g>`)
+    + tile(498, 412 - 12 * sing * talk, '#fff', `<g transform="translate(-68 -42) scale(1.22)">${head('blue', .9 * open)}</g>`)
+    + tile(714, 412, INK, bars(-49, 0, [34, 78, 108, 54].map((h, i) => mix(h, 26 + 88 * swing(t, i), sing)), 16, 27.3, '#fff')));
+
+  // The key turns into the dictation bar, then into the words
+  const pill = ease((t - A - .22) / .3), w = mix(mix(196, 400, pill), 440, done), h = mix(mix(176, 116, pill), 136, done), W = mix(w, 196, rest), H = mix(h, 176, rest), Y = 236 + 18 * down * (1 - pill);
+  const ink = t < B ? tint(tint(INK, BLUE, down), INK, pill) : tint(tint(INK, '#ffffff', done), INK, rest);
+  const line = 'Hello there', n = Math.round(line.length * ease((t - B - .2) / .45)), full = wide(line, 64);
+  put('key', `<g transform="translate(498 287) scale(1.5) translate(-498 -236)"><rect x="400" y="168" width="196" height="176" rx="46" fill="#b3aedb" opacity="${t < B ? 1 - ease((t - A) / .25) : ease((t - C - .2) / .2)}"/><rect x="${498 - W / 2}" y="${Y - H / 2}" width="${W}" height="${H}" rx="${Math.min(H / 2, mix(mix(46, 58, pill), 40, Math.max(done, rest)))}" fill="${ink}"/>`
+    + `<g transform="translate(498 ${Y})" opacity="${t < B ? clamp(1 - pill * 2) : clamp(rest * 2 - 1)}">${cmd(5, '#fff')}</g>`
+    + (pill > .5 && t < B + .15 ? `<g opacity="${clamp(pill * 2 - 1) * (1 - clamp((t - B) / .15))}">${bars(498 - 4 * 30 - 7, Y, Array.from({ length: 9 }, (_, i) => 16 + 56 * swing(t, i)), 14, 30, SKY)}</g>` : '')
+    + (n ? `<g opacity="${1 - clamp(rest * 2.5)}">${say(line.slice(0, n), 498 - full / 2, Y + 22, 64, INK)}${t < B + .8 ? `<rect x="${498 - full / 2 + wide(line.slice(0, n), 64) + 6}" y="${Y - 36}" width="6" height="72" rx="3" fill="${BLUE}"/>` : ''}</g>` : '') + '</g>');
+
+  // The ums fade and the gap closes as the words land
+  const faint = t < C ? 1 - ease((t - B) / .22) : ease((t - C - .2) / .2), gone = t < C ? ease((t - B - .15) / .35) : 1 - ease((t - C) / .3);
+  const parts = [['Um,', 1], [gone > .5 ? 'Let’s' : 'let’s', 0], ['uh', 1], ['meet', 0], ['at', 0], ['noon', 0]], Z = 74, gap = 21, ws = parts.map(([w, u]) => (wide(w, Z) + gap) * (u ? 1 - gone : 1));
+  let x = 498 - (ws.reduce((a, b) => a + b, 0) - gap) / 2; put('um', parts.map(([w, u], k) => { const at = x, long = wide(w, Z); x += ws[k]; return u ? `<g opacity="${faint}">${say(w, at, 312, Z, INK, .5)}<rect x="${at - 5}" y="283" width="${long + 8}" height="10" rx="5" fill="${OR}"/></g>` : say(w, at, 312, Z, INK); }).join(''));
+
+  // Counts down while the key is held and lands on 32 as it lifts
+  put('mb', big(t < A || t >= B ? 32 : Math.round(32 + 67 * (1 - ease((t - A) / (B - A)))), 44, 300, 300, BLUE) + big('MB', 318, 300, 150, LAV));
+
+  // Flip with the key down, flip back with the key up
+  put('abc', LETTERS.map(([p, q, c, a], i) => { const s = 150, x = 118 + i * 152, y = 262, one = (t - A - i * .05) / .36, two = (t - B - i * .05) / .36, k = Math.abs(Math.cos(clamp(one) * Math.PI)) * Math.abs(Math.cos(clamp(two) * Math.PI));
+    return `<g transform="translate(${x} ${y - s * .36}) rotate(${a}) scale(1 ${Math.max(.02, k)})"><text y="${s * .36}" font-size="${s}" font-weight="700" text-anchor="middle" fill="${c}" font-family="Instrument Sans, sans-serif">${one > .5 && two < .5 ? q : p}</text></g>`; }).join(''));
+
+  put('sing', `<g transform="translate(70 ${118 - 7 * sing * talk}) scale(4.4)">${bust('blue', open)}</g>` + bars(652, 152, [70, 160, 250, 130, 190, 80].map((h, i) => mix(h, 60 + 190 * swing(t, i), sing)), 27, 50, BLUE));
+};
+await document.fonts.load('600 60px "Instrument Sans"'); draw(0);
+// Open board.html#play to watch it live
+if (location.hash === '#play') { const go = ms => { draw(ms / 1000); requestAnimationFrame(go); }; requestAnimationFrame(go); }
+</script></body></html>
