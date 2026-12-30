@@ -88,11 +88,14 @@ enum ParrotArt {
         drawHead(c, k, open: open)
     }
 
-    /// One-colour head for the menu bar and other small places, with the eye cut out.
-    static func drawSilhouette(_ c: CGContext, _ color: CGColor) {
-        var up = CGAffineTransform(translationX: 76, y: 50).rotated(by: -15 * .pi / 180).translatedBy(x: -76, y: -50)
-        var down = CGAffineTransform(translationX: 76, y: 50).rotated(by: 26 * .pi / 180).translatedBy(x: -76, y: -50)
-        for p in [head, crest[0], crest[1], crest[2], beakTop.copy(using: &up)!, beakBottom.copy(using: &down)!] { fill(c, p, color) }
-        c.setBlendMode(.clear); c.fillEllipse(in: CGRect(x: 53, y: 33, width: 16, height: 16)); c.setBlendMode(.normal)
+    /// The head with a white edge around it, so it reads on a light or a dark menu bar.
+    static func drawEdged(_ c: CGContext, _ k: Palette, open: CGFloat, edge: CGFloat) {
+        func turned(_ p: CGPath, _ deg: CGFloat) -> CGPath {
+            var t = CGAffineTransform(translationX: 76, y: 50).rotated(by: deg * .pi / 180).translatedBy(x: -76, y: -50)
+            return p.copy(using: &t)!
+        }
+        c.setStrokeColor(rgb(0xFFFFFF)); c.setLineWidth(edge * 2); c.setLineJoin(.round)
+        for p in crest + [head, turned(beakTop, -15 * open), turned(beakBottom, -14 + 38 * open)] { c.addPath(p); c.strokePath() }
+        drawHead(c, k, open: open)
     }
 }

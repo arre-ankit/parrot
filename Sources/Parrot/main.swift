@@ -61,17 +61,14 @@ import SwiftUI
         let active = if case .listening = p { true } else { false }
         let img = NSImage(size: .init(width: 18, height: 18), flipped: false) { r in
             guard let c = NSGraphicsContext.current?.cgContext else { return false }
-            // Head space is 118 by 106 with y down.
-            c.translateBy(x: 0.5, y: r.height - 1.5); c.scaleBy(x: 0.145, y: -0.145); c.translateBy(x: 0, y: 20)
-            c.beginTransparencyLayer(auxiliaryInfo: nil)
-            ParrotArt.drawSilhouette(c, .black)
-            c.endTransparencyLayer()
+            // The head and its edge take 124 by 122 with y down. The beak opens while Parrot listens.
+            c.translateBy(x: 0, y: r.height - 0.4); c.scaleBy(x: 0.144, y: -0.144); c.translateBy(x: 1, y: 30)
+            ParrotArt.drawEdged(c, ParrotArt.blue, open: active ? 1 : 0, edge: 6)
             return true
         }
-        img.isTemplate = true
+        img.isTemplate = false
         img.accessibilityDescription = "Parrot"
         status?.button?.image = img
-        status?.button?.contentTintColor = active ? .systemBlue : nil
     }
 
     private func buildMenu() {
