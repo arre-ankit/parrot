@@ -1,4 +1,4 @@
-// Draws the app icon: a parrot singing the app's sound bars. Built together with Sources/Parrot/ParrotArt.swift.
+// Draws the app icon: the blue parrot on a white tile. Built together with Sources/Parrot/ParrotArt.swift.
 import AppKit
 @main struct Icon {
     static func render(_ px: Int) -> NSBitmapImageRep {
@@ -9,16 +9,14 @@ import AppKit
         c.translateBy(x: 0, y: 1024); c.scaleBy(x: 1, y: -1)
         c.addPath(CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 186, cornerHeight: 186, transform: nil))
         c.clip()
-        c.setFillColor(ParrotArt.rgb(0x2A2EE8)); c.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
+        c.setFillColor(ParrotArt.rgb(0xFFFFFF)); c.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
         c.saveGState()
-        c.translateBy(x: 232, y: 336); c.scaleBy(x: 4, y: 4); c.rotate(by: -8 * .pi / 180)
-        ParrotArt.drawBust(c, ParrotArt.white, open: 1)
+        c.translateBy(x: 512 - 62 * 5.7, y: 512 - 30 * 5.7); c.scaleBy(x: 5.7, y: 5.7)
+        ParrotArt.drawHead(c, ParrotArt.blue, open: 0.9)
         c.restoreGState()
-        c.setFillColor(ParrotArt.rgb(0xB9DCF8))
-        for (i, h) in [70.0, 170, 110].enumerated() {
-            c.addPath(CGPath(roundedRect: CGRect(x: 752 + Double(i) * 50, y: 372 - h / 2, width: 28, height: h), cornerWidth: 14, cornerHeight: 14, transform: nil))
-        }
-        c.fillPath()
+        // A thin edge, so the white tile still shows on a white window.
+        c.addPath(CGPath(roundedRect: CGRect(x: 102, y: 102, width: 820, height: 820), cornerWidth: 184, cornerHeight: 184, transform: nil))
+        c.setStrokeColor(ParrotArt.rgb(0xD9D7EE)); c.setLineWidth(5); c.strokePath()
         return rep
     }
     static func main() throws {
