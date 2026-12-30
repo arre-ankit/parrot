@@ -39,8 +39,21 @@ struct SettingScene: View {
         }
     }
     private func pill(_ c: GraphicsContext, _ mid: CGPoint, _ p: Double, loud: Double) {
-        box(c, mid, 92, 30, 15, Theme.ink)
-        bars(c, mid, count: 9, step: 7, height: 17, loud: loud, p, Theme.ice)
+        face(c, mid, 104, 32, 16)
+        head(c, .init(x: mid.x - 33, y: mid.y), 22, open: loud * abs(sin(p * 40)))
+        bars(c, .init(x: mid.x + 15, y: mid.y), count: 9, step: 7, height: 17, loud: loud, p, Theme.accent)
+    }
+    /// White with a thin edge, like the pill on screen.
+    private func face(_ c: GraphicsContext, _ mid: CGPoint, _ w: Double, _ h: Double, _ r: Double) {
+        box(c, mid, w + 2, h + 2, r + 1, Theme.edge)
+        box(c, mid, w, h, r, Theme.panel)
+    }
+    private func head(_ c: GraphicsContext, _ mid: CGPoint, _ width: Double, open: Double) {
+        c.withCGContext { g in
+            let k = width / 118
+            g.translateBy(x: mid.x, y: mid.y); g.scaleBy(x: k, y: k); g.translateBy(x: -63, y: -31)
+            ParrotArt.drawHead(g, ParrotArt.blue, open: open)
+        }
     }
     private func words(_ s: String, _ size: CGFloat, _ color: Color, _ weight: CGFloat = 500) -> Text {
         Text(s).font(Fonts.sans(size, weight)).foregroundStyle(color)
@@ -77,8 +90,8 @@ struct SettingScene: View {
             pill(c, .init(x: mid.x, y: 91), p, loud: 1)
             let all = ["Book", "the", "train", "to", "Lisbon"], n = min(all.count, Int((p - 0.1) / 0.11))
             guard n > 0 else { return }
-            let t = c.resolve(words(all.prefix(n).joined(separator: " "), 14.5, .white)), tw = t.measure(in: size).width
-            box(c, .init(x: mid.x, y: 46), tw + 28, 34, 14, Theme.ink)
+            let t = c.resolve(words(all.prefix(n).joined(separator: " "), 14.5, Theme.ink)), tw = t.measure(in: size).width
+            face(c, .init(x: mid.x, y: 46), tw + 28, 34, 14)
             c.draw(t, at: .init(x: mid.x, y: 46))
 
         case .fillers:
@@ -153,8 +166,8 @@ struct SettingScene: View {
                 if rise > 0 {
                     s.opacity = wake * rise
                     let at = CGPoint(x: 0, y: -18 + 14 * (1 - rise))
-                    box(s, at, 66, 19, 9.5, Theme.ink)
-                    bars(s, at, count: 8, step: 5.6, height: 12, loud: 0.15 + 0.85 * talk, p, Theme.ice)
+                    face(s, at, 66, 19, 9.5)
+                    bars(s, at, count: 8, step: 5.6, height: 12, loud: 0.15 + 0.85 * talk, p, Theme.accent)
                 }
             }
             box(ctx, .init(x: hinge.x, y: hinge.y + 3), 184, 7, 3.5, Theme.mute)
