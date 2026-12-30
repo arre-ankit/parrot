@@ -149,10 +149,8 @@ enum Phase: Equatable { case idle, listening(handsFree: Bool), thinking, done, m
         let me = run
         partial = ""
         levels = Array(repeating: 0, count: Self.barCount)
-        phase = .listening(handsFree: handsFree)
-        if handsFree { keys.enterHandsFree() }
-        if sounds { Sound.play("start") }
 
+        // The microphone goes first: every moment spent on anything else is a moment of speech lost.
         if preview {
             engine.beginLive(choices, dictionary: words.joined(separator: ", ")) { [weak self] t in
                 Task { @MainActor in if let self, self.run == me, case .listening = self.phase { self.partial = t } }
@@ -164,6 +162,9 @@ enum Phase: Equatable { case idle, listening(handsFree: Bool), thinking, done, m
                            guard let self, self.run == me else { return }
                            self.keys.reset(); self.engine.cancelLive(); self.show(m)
                        } })
+        phase = .listening(handsFree: handsFree)
+        if handsFree { keys.enterHandsFree() }
+        if sounds { Sound.play("start") }
         limit = Task { [weak self] in   // a forgotten hands-free session ends by itself
             try? await Task.sleep(for: .seconds(15 * 60))
             if !Task.isCancelled, self?.run == me { self?.keys.reset(); self?.finish() }

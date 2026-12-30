@@ -1,50 +1,58 @@
 import AVFoundation
 import ParrotCore
 
-/// Records the default microphone as 16 kHz mono, handing out audio and loudness as it arrives.
+/// Records the microphone as 16 kHz mono, handing out audio and loudness as it arrives.
 final class Recorder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "parrot.recorder", qos: .userInteractive)
-    private var engine: AVAudioEngine?
+    private var mic: Microphone?
     private var samples: [Float] = []
 
     func start(onAudio: @escaping ([Float]) -> Void, onLevels: @escaping ([Float]) -> Void,
                onFailure: @escaping (String) -> Void) {
         queue.async { [self] in
-            stopEngine()
+            stopMic()
             samples = []
-            let engine = AVAudioEngine()
-            let input = engine.inputNode
-            let format = input.outputFormat(forBus: 0)
-            guard let resampler = Resampler(from: format) else { return onFailure("No microphone found") }
-            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buf, _ in
-                let chunk = resampler.convert(buf)
-                guard let self, !chunk.isEmpty else { return }
-                self.queue.async {
-                    guard self.engine === engine else { return }
-                    self.samples += chunk
-                    onAudio(chunk)
-                    onLevels(stride(from: 0, to: chunk.count, by: 640).map { Wave.level(chunk[$0..<min($0 + 640, chunk.count)]) })
+            let found = Microphone.candidates()
+            for m in found {
+                guard let format = AVAudioFormat(standardFormatWithSampleRate: m.rate, channels: 1),
+                      let resampler = Resampler(from: format) else { continue }
+                mic = m
+                let started = m.start { [weak self, weak m] raw in
+                    self?.queue.async {
+                        guard let self, let m, self.mic === m, let buf = Self.buffer(raw, format) else { return }
+                        let chunk = resampler.convert(buf)
+                        guard !chunk.isEmpty else { return }
+                        self.samples += chunk
+                        onAudio(chunk)
+                        onLevels(stride(from: 0, to: chunk.count, by: 640).map { Wave.level(chunk[$0..<min($0 + 640, chunk.count)]) })
+                    }
                 }
+                if started { return }
+                mic = nil
             }
-            engine.prepare()
-            do { try engine.start(); self.engine = engine }
-            catch { input.removeTap(onBus: 0); onFailure("The microphone would not start") }
+            onFailure(found.isEmpty ? "No microphone found" : "The microphone would not start")
         }
+    }
+
+    private static func buffer(_ raw: [Float], _ format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        guard !raw.isEmpty, let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(raw.count)) else { return nil }
+        b.frameLength = b.frameCapacity
+        b.floatChannelData![0].update(from: raw, count: raw.count)
+        return b
     }
 
     /// Stops after a short tail, so the last word is not clipped.
     func stop(tail: TimeInterval = 0.15, done: @escaping ([Float]) -> Void) {
         queue.asyncAfter(deadline: .now() + tail) { [self] in
-            stopEngine()
+            stopMic()
             let s = samples
             samples = []
             done(s)
         }
     }
 
-    private func stopEngine() {
-        engine?.inputNode.removeTap(onBus: 0)
-        engine?.stop()
-        engine = nil
+    private func stopMic() {
+        mic?.stop()
+        mic = nil
     }
 }
